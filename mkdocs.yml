@@ -28,6 +28,33 @@ extra_javascript:
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
 plugins:
   - search
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      languages:
+        - {locale: en, default: true, name: English, build: true}
+        - locale: ar
+          name: العربية
+          build: true
+          nav_translations:
+            Home: الرئيسية
+            Getting started: البدء
+            Installation and first audit: التثبيت وأول تدقيق
+            Concepts and methodology: المفاهيم والمنهجية
+            User guide: دليل المستخدم
+            Adapters (sklearn, PyTorch, Keras): المحوّلات
+            Performance intervals: فترات الأداء
+            Input significance: أهمية المدخلات
+            Hidden-neuron tests: اختبارات العصبونات
+            Logistic surrogate: النموذج اللوجستي البديل
+            Compression and pruning: الضغط والتقليم
+            Explanation and validation: الشرح والتحقق
+            Comparing methods and models: مقارنة الطرق والنماذج
+            The one-call audit: التدقيق بنداء واحد
+            Methods table: جدول الطرق
+            Reproducing the paper: إعادة إنتاج الورقة
+            API reference: مرجع الـ API
+            Changelog: سجل التغييرات
   - mkdocstrings:
       handlers:
         python:

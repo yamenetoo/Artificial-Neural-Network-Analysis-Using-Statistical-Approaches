@@ -8,6 +8,7 @@
 </p>
 <p align="center"><a href="https://yamenetoo.github.io/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/">Documentation</a> ·
 <a href="https://yamenetoo.github.io/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/methods/">All methods</a> ·
+<a href="https://yamenetoo.github.io/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/ar/">التوثيق بالعربية</a> ·
 <a href="https://arxiv.org/abs/2409.16426">Paper</a> ·
 <a href="CHANGELOG.md">Changelog</a></p>
 

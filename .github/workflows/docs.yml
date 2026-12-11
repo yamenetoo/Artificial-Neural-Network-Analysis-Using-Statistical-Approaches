@@ -13,5 +13,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install "mkdocs<2" mkdocs-material "mkdocstrings[python]" -e .
+      - run: pip install "mkdocs<2" mkdocs-material "mkdocstrings[python]" mkdocs-static-i18n -e .
       - run: mkdocs gh-deploy --force

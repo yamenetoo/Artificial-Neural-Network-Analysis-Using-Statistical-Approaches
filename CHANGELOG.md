@@ -6,7 +6,7 @@
 - `annstat.explain`: `partial_dependence` (PD and ICE), `neuron_mutual_information`, `calibration_report`
   (ECE, Brier, reliability table), `conformal_predict` (split-conformal sets and intervals),
   `linear_cka`, `compare_models` (paired bootstrap and McNemar).
-- Documentation site (MkDocs Material) with a user guide, methods table and API reference.
+- Documentation site (MkDocs Material, English and Arabic with a language switcher) with a user guide, methods table and API reference.
 - Test suite grows from 23 to 31 tests; CI on Linux, macOS and Windows; trusted publishing workflow.
 - `tools/make_doc_figures.py` regenerates the documentation figures.
 

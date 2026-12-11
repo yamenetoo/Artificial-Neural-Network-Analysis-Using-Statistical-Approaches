@@ -1,0 +1,54 @@
+site_name: annstat
+site_description: Statistical tuning, inference and compression of trained neural networks
+site_url: https://yamenetoo.github.io/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/
+repo_url: https://github.com/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches
+repo_name: yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches
+edit_uri: edit/main/docs/
+copyright: Copyright &copy; 2026 M. Yamen AL-Mohamad – MIT License
+theme:
+  name: material
+  logo: assets/logo.png
+  features: [navigation.sections, navigation.top, navigation.tabs, content.code.copy, search.highlight]
+  palette:
+    - scheme: default
+      primary: deep purple
+      toggle: {icon: material/weather-night, name: Dark mode}
+    - scheme: slate
+      primary: deep purple
+      toggle: {icon: material/weather-sunny, name: Light mode}
+markdown_extensions:
+  - admonition
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.arithmatex: {generic: true}
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.tabbed: {alternate_style: true}
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options: {show_source: false, heading_level: 3, show_root_heading: true}
+nav:
+  - Home: index.md
+  - Getting started:
+      - Installation and first audit: getting-started.md
+      - Concepts and methodology: methodology.md
+  - User guide:
+      - Adapters (sklearn, PyTorch, Keras): adapters.md
+      - Performance intervals: intervals.md
+      - Input significance: inputs.md
+      - Hidden-neuron tests: neurons.md
+      - Logistic surrogate: surrogate.md
+      - Compression and pruning: reduction.md
+      - Explanation and validation: explain.md
+      - Comparing methods and models: compare.md
+      - The one-call audit: tuner.md
+  - Methods table: methods.md
+  - Reproducing the paper: reproduce.md
+  - API reference: api.md
+  - Changelog: changelog.md

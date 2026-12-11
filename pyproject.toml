@@ -1,22 +1,37 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "annstat"
-version = "0.2.0"
+version = "0.3.0"
 description = "Statistical tuning, inference and compression of trained feed-forward neural networks"
 readme = "README.md"
-requires-python = ">=3.9"
-license = { text = "MIT" }
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Mohamad Yamen Al-Mohamad", email = "yamenmohamad@tabrizu.ac.ir" }]
+classifiers = [
+  "Development Status :: 4 - Beta", "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3", "Programming Language :: Python :: 3.10", "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12", "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence", "Topic :: Scientific/Engineering :: Information Analysis",
+]
 keywords = ["neural networks", "explainable AI", "statistical inference", "bootstrap", "pruning"]
-dependencies = ["numpy>=1.23", "scipy>=1.9", "pandas>=1.5", "scikit-learn>=1.2", "matplotlib>=3.6"]
+dependencies = ["numpy>=1.23", "scipy>=1.9", "pandas>=1.5", "scikit-learn>=1.2", "matplotlib>=3.6", "tabulate>=0.9"]
 
 [project.optional-dependencies]
 torch = ["torch>=2.0"]
 keras = ["tensorflow>=2.12"]
 dev = ["pytest>=7"]
+docs = ["mkdocs>=1.6,<2", "mkdocs-material", "mkdocstrings[python]"]
+
+[project.urls]
+Homepage = "https://github.com/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches"
+Documentation = "https://yamenetoo.github.io/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/"
+Issues = "https://github.com/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/issues"
+Changelog = "https://github.com/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/blob/main/CHANGELOG.md"
+Paper = "https://arxiv.org/abs/2409.16426"
 
 [tool.setuptools.packages.find]
 where = ["src"]

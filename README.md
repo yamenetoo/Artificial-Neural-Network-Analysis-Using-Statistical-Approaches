@@ -1,10 +1,23 @@
-<p align="center"><img src="assets/logo.svg" alt="annstat" width="460"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/main/assets/logo.png" alt="annstat" width="460"></p>
+
+<p align="center">
+<a href="https://github.com/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/actions/workflows/ci.yml"><img src="https://github.com/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
+<a href="https://pypi.org/project/annstat/"><img src="https://img.shields.io/pypi/v/annstat.svg" alt="PyPI"></a>
+<img src="https://img.shields.io/badge/python-3.10--3.13-blue.svg" alt="Python">
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT"></a>
+</p>
+<p align="center"><a href="https://yamenetoo.github.io/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/">Documentation</a> ·
+<a href="https://yamenetoo.github.io/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/methods/">All methods</a> ·
+<a href="https://arxiv.org/abs/2409.16426">Paper</a> ·
+<a href="CHANGELOG.md">Changelog</a></p>
+
+<p align="center"><img src="https://raw.githubusercontent.com/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/main/docs/assets/overview.png" alt="annstat overview" width="900"></p>
 
 # annstat — statistical tuning, inference and compression of trained neural networks
 
-[![Open GPU experiments in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/blob/annstat-package/notebooks/annstat_gpu_experiments.ipynb) **GPU experiment suite**  
-[![Open quickstart in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/blob/annstat-package/notebooks/annstat_colab.ipynb) **Quickstart, tests and CIFAR-10**  
-[![Open one-cell simulation in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/blob/annstat-package/notebooks/annstat_gpu_simulation_onecell.ipynb) **One-cell GPU simulation (E1–E7, saves to Drive)**  
+[![Open GPU experiments in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/blob/main/notebooks/annstat_gpu_experiments.ipynb) **GPU experiment suite**  
+[![Open quickstart in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/blob/main/notebooks/annstat_colab.ipynb) **Quickstart, tests and CIFAR-10**  
+[![Open one-cell simulation in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/blob/main/notebooks/annstat_gpu_simulation_onecell.ipynb) **One-cell GPU simulation (E1–E7, saves to Drive)**  
 
 `annstat` turns the two notebooks of
 [Artificial-Neural-Network-Analysis-Using-Statistical-Approaches](https://github.com/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches)
@@ -25,8 +38,8 @@ into a general package. It works on **any trained feed-forward network** through
 
 ## Install & use
 ```bash
-pip install -e .            # numpy, scipy, pandas, scikit-learn, matplotlib
-pip install -e ".[torch]"   # optional
+pip install annstat         # numpy, scipy, pandas, scikit-learn, matplotlib
+pip install "annstat[torch]" # optional
 ```
 ```python
 import annstat as A
@@ -60,3 +73,18 @@ Sequential OBS ends at the same head as least-squares compensation of its kept s
 
 ## Origin
 `annstat` generalises the two notebooks in this repository (`Git_IrIsModel.ipynb`, `Git_IDCModel.ipynb`, companion code of *Statistical tuning of artificial neural network*, arXiv:2409.16426), which are kept unchanged; the original README is in `docs/ORIGINAL_README.md`.
+
+
+## New in 0.3.0
+`annstat.explain`: `partial_dependence`, `neuron_mutual_information`, `calibration_report`, `conformal_predict`, `linear_cka`, `compare_models`. See the [documentation](https://yamenetoo.github.io/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches/) for the full methods table.
+
+## Citation
+```bibtex
+@software{annstat,
+  author  = {Al-Mohamad, Mohamad Yamen},
+  title   = {annstat: statistical tuning, inference and compression of trained neural networks},
+  year    = {2026},
+  version = {0.3.0},
+  url     = {https://github.com/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches}
+}
+```

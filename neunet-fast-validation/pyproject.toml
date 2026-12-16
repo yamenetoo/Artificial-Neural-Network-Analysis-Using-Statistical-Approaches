@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=65", "wheel"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "neunet-fast-validation"
+version = "2.0.0"
+description = "Targeted statistical and computational validation of neuron sensitivity inference"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "scipy>=1.10", "psutil>=5.9"]
+[project.optional-dependencies]
+gpu = ["torch>=2.1"]
+[project.scripts]
+neunet-fast = "neunet_fast.runner:main"
+[tool.setuptools.packages.find]
+include = ["neunet_fast*"]

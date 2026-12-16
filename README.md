@@ -37,6 +37,15 @@ into a general package. It works on **any trained feed-forward network** through
 | clustering / PCA of neurons | `make_cluster_model`, `make_pca_model` **and** `compress_lsc` (least-squares compensated pruning, no retraining) |
 | – | `StatisticalTuner(...).analyze(...)` → one report (`.to_markdown()`) |
 
+## Choose a reproducible starting point
+
+- [Iris quickstart script](examples/quickstart_iris.py): a small trained scikit-learn MLP, statistical audit and compression example.
+- [Getting started](docs/getting-started.md) and [adapter guide](docs/adapters.md): use your own trained model.
+- [Reproduction guide](docs/reproduce.md) and [experiment scripts](experiments/): reproduce the research evaluation.
+- [Original Iris notebook](Git_IrIsModel.ipynb) and [IDC notebook](Git_IDCModel.ipynb): historical companion implementations.
+
+For statistical interpretation, consult the [methodology](docs/methodology.md). Results from a particular network or dataset should not be treated as guarantees for other architectures or datasets.
+
 ## Install & use
 ```bash
 pip install annstat         # numpy, scipy, pandas, scikit-learn, matplotlib

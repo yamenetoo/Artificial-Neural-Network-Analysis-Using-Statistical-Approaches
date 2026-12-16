@@ -98,3 +98,11 @@ Sequential OBS ends at the same head as least-squares compensation of its kept s
   url     = {https://github.com/yamenetoo/Artificial-Neural-Network-Analysis-Using-Statistical-Approaches}
 }
 ```
+
+## Related statistical neural network research
+
+- [seqgrow](https://github.com/yamenetoo/seqgrow) — Sequential hypothesis testing for constructive network growth.
+- [sup-score-growth](https://github.com/yamenetoo/sup-score-growth) — Multiplier-bootstrap sup-score tests for adding hidden units.
+- [fst-architecture-selection](https://github.com/yamenetoo/fst-architecture-selection) — Fixed-sequence architecture testing with family-wise error control.
+
+If these tools are useful in your work, consider starring the relevant repository and sharing reproducible feedback.

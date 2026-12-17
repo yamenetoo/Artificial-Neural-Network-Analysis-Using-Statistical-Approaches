@@ -1,0 +1,17 @@
+{
+  "seed": 20261217,
+  "n": 1000,
+  "K": 1000,
+  "B": 9999,
+  "reps": 3,
+  "rho": 0.3,
+  "effect": 0.3,
+  "device": "cuda:1",
+  "alpha": 0.05,
+  "tau": 0.25,
+  "python": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "numpy": "2.1.3",
+  "minimum_BY_rank": 15,
+  "scope": "fixed-feature multi-output regression; not full-network IFB"
+}

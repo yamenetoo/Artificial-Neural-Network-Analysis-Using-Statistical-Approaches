@@ -4,6 +4,55 @@ from pathlib import Path
 import numpy as np
 from scipy.special import ndtr
 import psutil
+from tqdm.auto import tqdm
+
+
+SCALING_K = (100, 500, 1000, 1500, 2000)
+
+
+def work_total(mode, B, reps, cases=1):
+    # A draw applied to one score matrix = one logical unit, not equal elapsed time.
+    return cases * (reps * ((3 if mode == "audit" else 1) * B + 1) + 1)
+
+
+class Progress:
+    def __init__(self, total, out, desc, quiet=False):
+        self.total, self.done, self.stage = total, 0, "starting"
+        self.path = out / "progress.json"
+        out.mkdir(parents=True, exist_ok=True)
+        self.bar = tqdm(total=total, desc=desc, unit="step", dynamic_ncols=True,
+                        mininterval=.25, disable=quiet)
+        self.last = 0.
+        self.publish(force=True)
+
+    def publish(self, force=False):
+        now = time.monotonic()
+        if force or now-self.last >= .25:
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(dict(done=self.done, total=self.total, stage=self.stage,
+                                           percent=100*self.done/self.total)))
+            tmp.replace(self.path)
+            self.last = now
+
+    def set_stage(self, stage):
+        self.stage = stage
+        self.bar.set_postfix_str(stage, refresh=False)
+        self.publish(force=True)
+
+    def advance(self, amount):
+        self.done += amount
+        if self.done > self.total:
+            raise RuntimeError("progress exceeds scheduled work")
+        self.bar.update(amount)
+        self.publish()
+
+    def close(self, success=False):
+        if success and self.done != self.total:
+            raise RuntimeError("progress accounting mismatch")
+        self.stage = "complete" if success else "interrupted/failed"
+        self.publish(force=True)
+        self.bar.set_postfix_str(self.stage, refresh=False)
+        self.bar.close()
 
 
 def by(p):
@@ -45,7 +94,7 @@ def root(q,phi,tau):
     return t,z,sd,ok
 
 
-def tails(roots,B,seed,device='cpu',batch=64,kind='multinomial'):
+def tails(roots,B,seed,device='cpu',batch=64,kind='multinomial',progress=None):
     rng=np.random.default_rng(seed); n=len(roots[0][1]); k=len(roots[0][0]); counts=np.zeros((len(roots),2,k),np.int64)
     valid=[r[3].copy() for r in roots]
     if device!='cpu':
@@ -68,6 +117,7 @@ def tails(roots,B,seed,device='cpu',batch=64,kind='multinomial'):
                 v=c@r[1]; counts[j,0]+=(v>=r[0]).sum(0); counts[j,1]+=(v<=r[0]).sum(0); valid[j]&=np.isfinite(v).all(0)
             else:
                 v=c@zz[j]; counts[j,0]+=(v>=tt[j]).sum(0).cpu().numpy(); counts[j,1]+=(v<=tt[j]).sum(0).cpu().numpy(); valid[j]&=torch.isfinite(v).all(0).cpu().numpy()
+        if progress is not None: progress.advance(m*len(roots))
     return [np.where(ok,(c+1)/(B+1),1.) for ok,c in zip(valid,counts)]
 
 
@@ -84,11 +134,12 @@ def write_csv(path, rows):
         w=csv.DictWriter(f,fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 
 
-def execute(n,k,B,reps,rho,effect,seed,device,out,mode):
+def execute(n,k,B,reps,rho,effect,seed,device,out,mode,progress=None):
     out.mkdir(parents=True,exist_ok=True); rows=[]; times=[]; proc=psutil.Process(); tau=.25; alpha=.05
     if device!='cpu':
         import torch
     for rep in range(reps):
+        if progress: progress.set_stage(f"K={k} rep {rep+1}/{reps}: preparation")
         s=int(np.random.SeedSequence([seed,n,k,rep]).generate_state(1)[0]); start=time.perf_counter()
         stop=threading.Event(); peak=[proc.memory_info().rss]
         def monitor():
@@ -98,10 +149,12 @@ def execute(n,k,B,reps,rho,effect,seed,device,out,mode):
         h,y,truth=design(n,k,rho,effect,s); q,phi,direct=fit(h,y)
         full=root(q,phi,tau); base=root(q,direct,tau)
         prep=time.perf_counter()-start; t0=time.perf_counter()
-        pairs=tails([full,base] if mode=='audit' else [full],B,s,device)
+        if progress: progress.set_stage(f'K={k} rep {rep+1}/{reps}: multinomial')
+        pairs=tails([full,base] if mode=='audit' else [full],B,s,device,progress=progress)
         methods=[('multinomial-IFB',pairs[0],full)]
         if mode=='audit':
-            methods.extend([('direct-score-bootstrap',pairs[1],base),('gaussian-IFB',tails([full],B,s+1,device,kind='gaussian')[0],full),('normal-IFB',np.where(full[3],np.array([ndtr(-full[0]),ndtr(full[0])]),1.),full)])
+            if progress: progress.set_stage(f'K={k} rep {rep+1}/{reps}: Gaussian')
+            methods.extend([('direct-score-bootstrap',pairs[1],base),('gaussian-IFB',tails([full],B,s+1,device,kind='gaussian',progress=progress)[0],full),('normal-IFB',np.where(full[3],np.array([ndtr(-full[0]),ndtr(full[0])]),1.),full)])
         if device!='cpu': torch.cuda.synchronize(device)
         elapsed=time.perf_counter()-start; stop.set(); watcher.join(); peak[0]=max(peak[0],proc.memory_info().rss)
         times.append(dict(rep=rep,n=n,K=k,B=B,prep_s=prep,resampling_s=time.perf_counter()-t0,total_s=elapsed,rss_sampled_peak_MiB=peak[0]/2**20,gpu_peak_allocated_MiB=torch.cuda.max_memory_allocated(device)/2**20 if device!='cpu' else 0))
@@ -110,7 +163,9 @@ def execute(n,k,B,reps,rho,effect,seed,device,out,mode):
             for d,p in zip(('forward','reverse'),pair):
                 rows.append(dict(rep=rep,seed=s,n=n,K=k,B=B,rho=rho,effect=effect,method=name,direction=d,coverage=coverage,bias=float(np.mean(q-truth)),rmse=float(np.sqrt(np.mean((q-truth)**2))),**metrics(p,truth,tau,alpha,d)))
         write_csv(out/'replicates.csv',rows); write_csv(out/'timing.csv',times)
-        print(f'{mode} K={k} rep={rep+1}/{reps} {elapsed:.3f}s',flush=True)
+        if progress: progress.advance(1)
+        else: print(f'{mode} K={k} rep={rep+1}/{reps} {elapsed:.3f}s',flush=True)
+    if progress: progress.set_stage(f"K={k}: writing summary")
     summary=[]
     for m,d in sorted({(x['method'],x['direction']) for x in rows}):
         group=[x for x in rows if x['method']==m and x['direction']==d]; a=dict(method=m,direction=d,reps=len(group),n=n,K=k,B=B,rho=rho,effect=effect)
@@ -119,6 +174,8 @@ def execute(n,k,B,reps,rho,effect,seed,device,out,mode):
         summary.append(a)
     write_csv(out/'summary.csv',summary)
     (out/'metadata.json').write_text(json.dumps(dict(seed=seed,n=n,K=k,B=B,reps=reps,rho=rho,effect=effect,device=device,alpha=alpha,tau=tau,python=sys.version,platform=platform.platform(),numpy=np.__version__,minimum_BY_rank=int(np.ceil(k*np.sum(1/np.arange(1,k+1))/(alpha*(B+1)))),scope='fixed-feature multi-output regression; not full-network IFB'),indent=2))
+
+    if progress: progress.advance(1)
 
 
 def self_test():
@@ -138,30 +195,81 @@ def self_test():
     print('5 checks passed: BY, influence derivative/centering, zero variance, bootstrap grid, scaling')
 
 
-def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--mode',choices=['audit','scaling','self-test','dual'],default='audit'); p.add_argument('--device',default='cpu'); p.add_argument('--n',type=int,default=5000); p.add_argument('--K',type=int,default=2000); p.add_argument('--B',type=int,default=4999); p.add_argument('--reps',type=int,default=10); p.add_argument('--rho',type=float,default=.3); p.add_argument('--effect',type=float,default=.3); p.add_argument('--seed',type=int,default=20261217); p.add_argument('--out',type=Path,default=Path('runs'))
-    a=p.parse_args()
+def run_dual(a, devices=("cuda:0", "cuda:1")):
+    a.out.mkdir(parents=True,exist_ok=True)
+    jobs=[]; status={}; completed={}; stages={}
+    plan=[('audit',devices[0],a.n,a.reps,1),('scaling',devices[1],1000,3,len(SCALING_K))]
+    totals={mode:work_total(mode,a.B,reps,cases) for mode,dev,n,reps,cases in plan}
+    bar=tqdm(total=sum(totals.values()),desc="Overall work",unit="step",dynamic_ncols=True,mininterval=.25)
+    try:
+        for mode,dev,n,reps,cases in plan:
+            folder=a.out/mode; folder.mkdir(exist_ok=True)
+            (folder/'progress.json').unlink(missing_ok=True)
+            cmd=[sys.executable,'-m','neunet_fast.runner','--mode',mode,'--device',dev,'--n',str(n),'--K',str(a.K),'--B',str(a.B),'--reps',str(reps),'--seed',str(a.seed),'--rho',str(a.rho),'--effect',str(a.effect),'--out',str(folder),'--quiet-progress']
+            log=(a.out/(mode+'.log')).open('w')
+            try: job=subprocess.Popen(cmd,stdout=log,stderr=subprocess.STDOUT)
+            except BaseException: log.close(); raise
+            jobs.append((mode,job,log))
+        while True:
+            for mode,job,_ in jobs:
+                try:
+                    state=json.loads((a.out/mode/'progress.json').read_text())
+                    if state['total']!=totals[mode]: raise ValueError('unexpected total')
+                    completed[mode]=max(completed.get(mode,0),min(totals[mode],int(state['done'])))
+                    stages[mode]=state['stage']
+                except (OSError,ValueError,KeyError): pass
+                rc=job.poll()
+                if rc is not None:
+                    status[mode]=rc
+                    if rc==0 and completed.get(mode,0)!=totals[mode]:
+                        try:
+                            final=json.loads((a.out/mode/'progress.json').read_text())
+                            if final['done']==final['total']==totals[mode] and final['stage']=='complete':
+                                completed[mode]=totals[mode]; stages[mode]='complete'
+                        except (OSError,ValueError,KeyError): pass
+                        if completed.get(mode,0)!=totals[mode]: status[mode]=1
+            bar.set_postfix_str(' | '.join(f"{dev} {mode}: {100*completed.get(mode,0)/totals[mode]:.1f}% ({'failed' if status.get(mode,0)!=0 else stages.get(mode,'starting')})" for mode,dev,*_ in plan), refresh=False)
+            bar.update(sum(completed.values())-bar.n)
+            bar.refresh()
+            if len(status)==len(jobs): break
+            time.sleep(.5)
+    finally:
+        for mode,job,log in jobs:
+            if job.poll() is None:
+                job.terminate()
+                try: job.wait(timeout=10)
+                except subprocess.TimeoutExpired: job.kill(); job.wait()
+            status.setdefault(mode,job.returncode); log.close()
+        bar.close()
+        (a.out/'job_status.json').write_text(json.dumps(status,indent=2))
+    if any(status.values()): raise SystemExit(1)
+
+
+def main(argv=None):
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--mode',choices=['audit','scaling','self-test','dual'],default='audit'); p.add_argument('--device',default='cpu'); p.add_argument('--n',type=int,default=5000); p.add_argument('--K',type=int,default=2000); p.add_argument('--B',type=int,default=4999); p.add_argument('--reps',type=int,default=10); p.add_argument('--rho',type=float,default=.3); p.add_argument('--effect',type=float,default=.3); p.add_argument('--seed',type=int,default=20261217); p.add_argument('--out',type=Path,default=Path('runs')); p.add_argument('--quiet-progress',action='store_true',help=argparse.SUPPRESS); p.add_argument('--upload',action='store_true',help='Publish successful dual run to the public GitHub repository')
+    a=p.parse_args(argv)
+    if a.upload and a.mode!='dual': p.error('--upload requires --mode dual')
     if a.mode=='self-test': self_test(); return
     if a.n<3 or a.K<10 or a.B<1 or a.reps<1 or not 0<=a.rho<=1 or not 0<a.effect<1: p.error('invalid design')
     if a.mode=='dual':
         import torch
         if torch.cuda.device_count()<2: p.error('dual mode needs two visible GPUs')
-        a.out.mkdir(parents=True,exist_ok=True); jobs=[]
-        for mode,dev,n,reps in [('audit','cuda:0',a.n,a.reps),('scaling','cuda:1',1000,3)]:
-            cmd=[sys.executable,'-m','neunet_fast.runner','--mode',mode,'--device',dev,'--n',str(n),'--K',str(a.K),'--B',str(a.B),'--reps',str(reps),'--seed',str(a.seed),'--rho',str(a.rho),'--effect',str(a.effect),'--out',str(a.out/mode)]
-            log=(a.out/(mode+'.log')).open('w'); jobs.append((mode,subprocess.Popen(cmd,stdout=log,stderr=subprocess.STDOUT),log))
-        status={}
-        try:
-            for mode,j,log in jobs: status[mode]=j.wait(); log.close()
-        finally:
-            for _,j,log in jobs:
-                if j.poll() is None: j.terminate(); j.wait()
-                log.close()
-            (a.out/'job_status.json').write_text(json.dumps(status,indent=2))
-        if any(status.values()): raise SystemExit(1)
+        if a.upload:
+            if a.out.exists() and any(a.out.iterdir()):
+                p.error('For upload, choose a fresh output directory.')
+            from .publish import get_token, publish
+            token=get_token()
+        run_dual(a)
+        if a.upload: publish(a.out,token)
         return
-    for k in ([100,500,1000,1500,2000] if a.mode=='scaling' else [a.K]):
-        execute(a.n,k,a.B,a.reps,a.rho,a.effect,a.seed,a.device,a.out/f'K{k}',a.mode)
+    sizes=SCALING_K if a.mode=='scaling' else [a.K]
+    progress=Progress(work_total(a.mode,a.B,a.reps,len(sizes)),a.out,a.mode,quiet=a.quiet_progress)
+    success=False
+    try:
+        for k in sizes:
+            execute(a.n,k,a.B,a.reps,a.rho,a.effect,a.seed,a.device,a.out/f'K{k}',a.mode,progress)
+        success=True
+    finally: progress.close(success)
 
 
 if __name__=='__main__': main()
